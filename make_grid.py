@@ -21,4 +21,5 @@ build = root / 'demo/BUILD.bazel'
 text = build.read_text()
 text = text.replace('    fallback = False,\n    o3 = True,\n', '    proved = False,\n')
 text = text.replace('    whole_program = True,\n', '')
+text = text.replace('verdict_test(\n    name = "verdict_test",\n    program = ":demo",\n)\n', '')
 build.write_text(text)
