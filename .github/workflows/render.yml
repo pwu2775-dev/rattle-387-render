@@ -1,0 +1,49 @@
+name: Render PR 387 sphere grid
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out this workflow
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch the exact PR revision
+        run: |
+          git init source
+          git -C source remote add origin https://github.com/anthropics/rattle.git
+          git -C source fetch --depth=1 origin refs/pull/387/head
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = e52fc0a05e07b1d39e5dc5959614ff2125e76087
+      - name: Prepare a 100-sphere variant and unproved demo build
+        run: python3 make_grid.py
+      - name: Compile and render with the community toolchain
+        run: |
+          grep -qw avx2 /proc/cpuinfo
+          docker pull ghcr.io/ngomes82/rattle-toolchain@sha256:501c5389f850cc1356c63205587d2d76e04bedc8c134a5a1dbdc0458b72d5972
+          docker run --rm --user root -e HOME=/tmp -v "$PWD/source:/workspace" -w /workspace/rattle ghcr.io/ngomes82/rattle-toolchain@sha256:501c5389f850cc1356c63205587d2d76e04bedc8c134a5a1dbdc0458b72d5972 bash -euc '
+            mkdir -p build
+            cp /opt/rattle/rattle/build/rattle build/rattle
+            echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  build/rattle" | sha256sum -c -
+            bazel --batch build --jobs=2 //examples/ray_tracer/demo:demo
+            bazel-bin/examples/ray_tracer/demo/demo fast testes 640 360 > /workspace/grid.ppm
+          '
+      - name: Convert and retain results
+        run: |
+          python3 -m pip install --user pillow
+          python3 -c 'from PIL import Image; im=Image.open("source/grid.ppm"); im.save("grid-100.png")'
+          cp source/grid.ppm grid-100.ppm
+          git -C source diff > grid-variant.patch
+      - name: Upload rendered image and patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: rattle-pr-387-100-spheres
+          path: |
+            grid-100.png
+            grid-100.ppm
+            grid-variant.patch
+          if-no-files-found: error
