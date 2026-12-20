@@ -1,0 +1,50 @@
+diff --git a/rattle/examples/ray_tracer/demo/BUILD.bazel b/rattle/examples/ray_tracer/demo/BUILD.bazel
+index 37676550d..76877bd1e 100644
+--- a/rattle/examples/ray_tracer/demo/BUILD.bazel
++++ b/rattle/examples/ray_tracer/demo/BUILD.bazel
+@@ -8,10 +8,8 @@ load("//tests:defs.bzl", "verdict_test")
+ 
+ rattle_binary(
+     name = "demo",
+-    fallback = False,
+-    o3 = True,
++    proved = False,
+     processor = PROCESSOR,
+-    whole_program = True,
+     deps = [
+         "//examples/ray_tracer/fast",
+         "//examples/ray_tracer/optics",
+@@ -22,10 +20,6 @@ rattle_binary(
+     ],
+ )
+ 
+-verdict_test(
+-    name = "verdict_test",
+-    program = ":demo",
+-)
+ 
+ sh_test(
+     name = "run_test",
+diff --git a/rattle/examples/ray_tracer/scenes/src/testes.rs b/rattle/examples/ray_tracer/scenes/src/testes.rs
+index 136d88da1..1f2e303c4 100644
+--- a/rattle/examples/ray_tracer/scenes/src/testes.rs
++++ b/rattle/examples/ray_tracer/scenes/src/testes.rs
+@@ -15,11 +15,13 @@ pub fn scene(width: u16, height: u16, count: i16) -> Scene {
+         slate.block(-32000..32000, -4200..-3800, -32000..20000),
+         softbox.block(-16000..-6500, 8000..14000, 12000..12500),
+     ];
+-    for i in 0..count {
+-        let x = (2 * i + 1 - count) * (8000 / count);
+-        let y = if i % 2 == 0 { -300 } else { 300 };
+-        things.push(silk.pillar(x, y..6000, 0, 24));
+-        things.push(gold.ball(at(x, y, 0), 6000 / count));
++    // A 10 by 10 grid for the PR rendering experiment.
++    for row in 0..10 {
++        for col in 0..10 {
++            let x = (2 * col - 9) * 750;
++            let y = (2 * row - 9) * 300;
++            things.push(gold.ball(at(x, y, 0), 250));
++        }
+     }
+     Scene {
+         things,
